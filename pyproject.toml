@@ -1,0 +1,26 @@
+[project]
+name = "nat2sql-analytics-agent"
+version = "0.1.0"
+description = "Tenant-scoped natural language analytics agent with MCP and deterministic SQL guardrails"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1", "uvicorn[standard]>=0.32,<1", "pydantic>=2.9,<3",
+  "sqlglot>=25,<30", "psycopg[binary]>=3.2,<4", "mcp>=1.9,<2", "httpx>=0.27,<1", "PyJWT>=2.9,<3", "python-dotenv>=1,<2"
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<9", "pytest-asyncio>=0.24,<1", "httpx>=0.27,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/analytics_agent"]
