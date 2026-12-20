@@ -20,6 +20,7 @@ class QueryRequest(BaseModel):
 
 class QueryResponse(BaseModel):
     outcome: str
+    answer: str | None = None
     rows: list[dict] = Field(default_factory=list)
     decision_code: str = "ALLOW"
     sql_hash: str | None = None

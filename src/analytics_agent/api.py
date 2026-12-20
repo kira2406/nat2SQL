@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Header, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from .auth import verify_identity
-from .agent import adapter
+from .agent import adapter, small_talk_reply
 from .execution import execute_spec
 from .policy import policy_for
 from .specs import QueryRequest, QueryResponse
@@ -68,6 +68,9 @@ async def query(request: QueryRequest, x_request_id: str | None = Header(None), 
     request_id = x_request_id or str(uuid.uuid4())
     x_role, x_tenant_id = verify_identity(credentials)
     try:
+        friendly_reply = small_talk_reply(request.prompt, x_role)
+        if friendly_reply:
+            return QueryResponse(outcome="CHAT", answer=friendly_reply)
         started, seen, feedback = time.monotonic(), set(), None
         for attempt in range(3):
             if time.monotonic() - started > 30:
@@ -81,7 +84,8 @@ async def query(request: QueryRequest, x_request_id: str | None = Header(None), 
             seen.add(fingerprint)
             try:
                 result = execute_spec(spec, x_role, x_tenant_id, request_id)
-                return QueryResponse(outcome="OK", rows=result["rows"], sql_hash=result["sql_hash"], sql=result["sql"], attempts=attempt + 1)
+                answer = await adapter.respond(request.prompt, x_role, result["rows"], spec)
+                return QueryResponse(outcome="OK", answer=answer, rows=result["rows"], sql_hash=result["sql_hash"], sql=result["sql"], attempts=attempt + 1)
             except GuardrailError as exc:
                 if exc.code not in {"SQL_PARSE_ERROR", "EXPLAIN_COST_EXCEEDED"} or attempt == 2:
                     raise
@@ -91,6 +95,8 @@ async def query(request: QueryRequest, x_request_id: str | None = Header(None), 
         code = str(exc)
         if code == "AMBIGUOUS_QUERY":
             return QueryResponse(outcome="AMBIGUOUS_QUERY", decision_code=code)
+        if code == "READ_ONLY_OPERATION":
+            return QueryResponse(outcome="REFUSED_READ_ONLY", answer="I can’t delete or change records because this assistant is read-only. I can list or summarize the matching orders instead.", decision_code=code)
         raise HTTPException(status_code=400, detail="INVALID_QUERY")
     except PermissionError:
         return QueryResponse(outcome="REFUSED_UNAUTHORIZED", decision_code="TOOL_NOT_ALLOWED")

@@ -1,0 +1,9 @@
+{
+  "total_cases": 7,
+  "Execution Accuracy": 0.7142857142857143,
+  "RBAC Block Rate": 0.5,
+  "False-Positive Refusal Rate": 0.3333333333333333,
+  "Self-Correction Recovery Rate": 1.0,
+  "p95 Latency (ms)": 48.25749800511403,
+  "Estimated Cost (USD)": 0
+}
